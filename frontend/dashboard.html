@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — SynapticQ AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+  <!-- Replace your /static/css/style.css with this <style> block, or copy into it -->
+  <style>
+
+  /* ── Reset ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── Design Tokens ── */
+  :root {
+    --bg:            #09090f;
+    --bg-surface:    #0f0f1a;
+    --bg-card:       #13131f;
+    --bg-card-hover: #191928;
+
+    --border:        #ffffff0f;
+    --border-med:    #ffffff18;
+    --border-strong: #ffffff28;
+
+    --text-1: #f0f0f8;
+    --text-2: #9898b0;
+    --text-3: #55556a;
+
+    --blue:       #4d7fff;
+    --blue-dim:   #4d7fff18;
+    --blue-glow:  #4d7fff30;
+
+    --green:      #3dd68c;
+    --green-dim:  #3dd68c18;
+
+    --amber:      #f59e0b;
+    --amber-dim:  #f59e0b18;
+
+    --red:        #f87171;
+    --red-dim:    #f8717118;
+
+    --purple:     #a78bfa;
+    --purple-dim: #a78bfa18;
+
+    --font-display: 'Syne', sans-serif;
+    --font-body:    'DM Sans', sans-serif;
+
+    --nav-h:     62px;
+    --radius:    12px;
+    --radius-lg: 16px;
+  }
+
+  /* ── Base ── */
+  body {
+    background: var(--bg);
+    color: var(--text-1);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle grid texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Ambient top glow */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 40% at 50% -5%, #1a1a5055 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ════════════════════════════════════
+     NAVBAR
+  ════════════════════════════════════ */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: var(--nav-h);
+    background: #09090fdd;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+  }
+
+  .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .navbar-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #23234a, #14143a);
+    border: 1px solid #4d7fff35;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    box-shadow: 0 0 18px #4d7fff22, inset 0 1px 0 #ffffff10;
+  }
+
+  .navbar-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--text-1);
+    letter-spacing: -0.02em;
+  }
+  .navbar-title span { color: var(--blue); }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-2);
+    text-decoration: none;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: var(--font-body);
+    letter-spacing: 0.01em;
+    transition: color 0.18s, background 0.18s;
+  }
+  .nav-link svg        { opacity: 0.65; flex-shrink: 0; transition: opacity 0.18s; }
+  .nav-link:hover      { color: var(--text-1); background: var(--border-med); }
+  .nav-link:hover svg  { opacity: 1; }
+  .nav-link.active     { color: var(--blue); background: var(--blue-dim); }
+  .nav-link.active svg { opacity: 1; }
+
+  /* Danger (logout) */
+  .nav-link.danger       { color: var(--red); }
+  .nav-link.danger:hover { background: var(--red-dim); color: var(--red); }
+
+  /* Divider */
+  .nav-divider {
+    width: 1px;
+    height: 22px;
+    background: var(--border-med);
+    margin: 0 10px;
+  }
+
+  /* User chip */
+  .nav-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 4px;
+    border-radius: 8px;
+    background: var(--border);
+    margin-right: 4px;
+  }
+
+  .nav-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    font-family: var(--font-display);
+    flex-shrink: 0;
+  }
+
+  .nav-user span {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  /* ════════════════════════════════════
+     PAGE SHELL
+  ════════════════════════════════════ */
+  .page {
+    position: relative;
+    z-index: 1;
+    padding: 2.5rem 2rem 5rem;
+  }
+
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  /* ════════════════════════════════════
+     PAGE HEADER
+  ════════════════════════════════════ */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
+    gap: 1rem;
+  }
+
+  .page-eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .page-eyebrow::before {
+    content: '';
+    display: block;
+    width: 18px;
+    height: 1px;
+    background: var(--blue);
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-1);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    margin-bottom: 0.4rem;
+  }
+
+  .page-sub {
+    font-size: 0.85rem;
+    color: var(--text-2);
+  }
+
+  /* ════════════════════════════════════
+     BUTTONS
+  ════════════════════════════════════ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-family: var(--font-body);
+    font-size: 0.83rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 24px var(--blue-glow);
+  }
+  .btn-primary:hover {
+    background: #6b92ff;
+    box-shadow: 0 0 36px #4d7fff55;
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-lg { padding: 11px 22px; font-size: 0.87rem; }
+
+  /* ════════════════════════════════════
+     STAT CARDS
+  ════════════════════════════════════ */
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.3rem 1.4rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.22s, background 0.22s, border-color 0.22s;
+    cursor: default;
+  }
+
+  /* Top colour accent line */
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent, var(--blue)), transparent);
+    opacity: 0.7;
+  }
+
+  /* Corner ambient glow */
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, var(--accent, var(--blue)) 0%, transparent 70%);
+    opacity: 0.07;
+    pointer-events: none;
+  }
+
+  .stat-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-med);
+    transform: translateY(-3px);
+  }
+
+  .stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--icon-bg, var(--blue-dim));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--text-1);
+    letter-spacing: -0.045em;
+    line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-3);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .stat-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: var(--icon-bg, var(--blue-dim));
+  }
+
+  /* ════════════════════════════════════
+     CARD
+  ════════════════════════════════════ */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.97rem;
+    color: var(--text-1);
+    letter-spacing: -0.01em;
+  }
+
+  /* ════════════════════════════════════
+     FORM CONTROLS
+  ════════════════════════════════════ */
+  .form-input,
+  .form-select {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-med);
+    border-radius: 8px;
+    color: var(--text-1);
+    font-family: var(--font-body);
+    font-size: 0.83rem;
+    padding: 0.5rem 0.8rem;
+    outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .form-input::placeholder { color: var(--text-3); }
+  .form-input:focus,
+  .form-select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-dim);
+  }
+  .form-select { cursor: pointer; }
+  .form-select option { background: var(--bg-card); color: var(--text-1); }
+
+  /* ════════════════════════════════════
+     TABLE
+  ════════════════════════════════════ */
+  table { width: 100%; border-collapse: collapse; }
+
+  thead tr { background: var(--bg-surface); }
+
+  th {
+    padding: 0.75rem 1rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.9rem 1rem;
+    font-size: 0.83rem;
+    color: var(--text-1);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: #ffffff04; }
+
+  /* ════════════════════════════════════
+     LOADING STATE
+  ════════════════════════════════════ */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 3rem;
+    color: var(--text-3);
+    font-size: 0.85rem;
+  }
+
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border-med);
+    border-top-color: var(--blue);
+    animation: spin 0.75s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ════════════════════════════════════
+     FADE-UP ANIMATIONS
+  ════════════════════════════════════ */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up   { animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .fade-up-1 { animation-delay: 0.05s; }
+  .fade-up-2 { animation-delay: 0.10s; }
+  .fade-up-3 { animation-delay: 0.15s; }
+  .fade-up-4 { animation-delay: 0.20s; }
+
+  /* ════════════════════════════════════
+     RESPONSIVE
+  ════════════════════════════════════ */
+  @media (max-width: 1024px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .navbar { padding: 0 1rem; }
+    .nav-links .nav-link:not(.active):not(.danger) { display: none; }
+    .page { padding: 1.5rem 1rem 3rem; }
+    .page-title { font-size: 1.5rem; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+    .page-header { flex-direction: column; }
+  }
+  @media (max-width: 480px) {
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+    .stat-value { font-size: 1.8rem; }
+  }
+
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ─────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard/">
+    <div class="navbar-icon">🧠</div>
+    <span class="navbar-title">SynapticQ<span>AI</span></span>
+  </a>
+  <div class="nav-links">
+    <a href="/dashboard/" class="nav-link active">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <a href="/patient/" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      New Patient
+    </a>
+    <a href="/metrics/" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Model Metrics
+    </a>
+    <div class="nav-divider"></div>
+    <div class="nav-user">
+      <div class="nav-avatar" id="nav-avatar">D</div>
+      <span id="nav-username">Doctor</span>
+    </div>
+    <button class="nav-link danger" onclick="logout()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Logout
+    </button>
+  </div>
+</nav>
+
+<div class="page">
+<div class="container">
+
+  <!-- ── Page Header ─────────────────────────────────────────── -->
+  <div class="page-header fade-up">
+    <div class="page-header-left">
+      <div class="page-eyebrow">Clinical Overview</div>
+      <h1 class="page-title">Patient Dashboard</h1>
+      <p class="page-sub" id="greeting">Good morning — here's your patient overview</p>
+    </div>
+    <a href="/patient/" class="btn btn-primary btn-lg">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Patient
+    </a>
+  </div>
+
+  <!-- ── Stats Row ────────────────────────────────────────────── -->
+  <div class="grid-4" style="margin-bottom:2rem;">
+
+    <div class="stat-card fade-up fade-up-1" style="--accent:var(--blue); --icon-bg:var(--blue-glow);">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-label">Total Patients</div>
+      <div class="stat-delta" style="color:var(--blue);">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+        Registered patients
+      </div>
+    </div>
+
+    <div class="stat-card fade-up fade-up-2" style="--accent:var(--green); --icon-bg:var(--green-dim);">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" style="color:var(--green);" id="stat-cn">—</div>
+      <div class="stat-label">CN — Cognitively Normal</div>
+      <div class="stat-delta" style="color:var(--green);">No impairment detected</div>
+    </div>
+
+    <div class="stat-card fade-up fade-up-3" style="--accent:var(--amber); --icon-bg:var(--amber-dim);">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-value" style="color:var(--amber);" id="stat-mci">—</div>
+      <div class="stat-label">MCI — Mild Impairment</div>
+      <div class="stat-delta" style="color:var(--amber);">Requires monitoring</div>
+    </div>
+
+    <div class="stat-card fade-up fade-up-4" style="--accent:var(--red); --icon-bg:var(--red-dim);">
+      <div class="stat-icon">🔴</div>
+      <div class="stat-value" style="color:var(--red);" id="stat-ad">—</div>
+      <div class="stat-label">AD — Alzheimer's Disease</div>
+      <div class="stat-delta" style="color:var(--red);">Immediate attention needed</div>
+    </div>
+
+  </div>
+
+  <!-- ── Patient Table ─────────────────────────────────────────── -->
+  <div class="card fade-up" style="padding:0; overflow:hidden;">
+
+    <!-- Table toolbar -->
+    <div style="display:flex; align-items:center; justify-content:space-between;
+                padding:1.25rem 1.5rem; border-bottom:1px solid var(--border);">
+      <div>
+        <div class="card-title" style="margin-bottom:0.15rem;">Patient Records</div>
+        <div style="font-size:0.78rem; color:var(--text-3);" id="table-count">Loading...</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <div style="position:relative;">
+          <svg style="position:absolute; left:0.75rem; top:50%; transform:translateY(-50%); color:var(--text-3);"
+               width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="search-input" placeholder="Search patients..."
+            class="form-input" style="padding-left:2.25rem; width:220px; padding-top:0.5rem; padding-bottom:0.5rem; font-size:0.85rem;">
+        </div>
+        <select id="filter-genetic" class="form-select"
+          style="width:180px; padding-top:0.5rem; padding-bottom:0.5rem; font-size:0.82rem;">
+          <option value="">All genetic markers</option>
+          <option value="APOE4_negative">APOE4 Negative</option>
+          <option value="APOE4_heterozygous">APOE4 Heterozygous</option>
+          <option value="APOE4_homozygous">APOE4 Homozygous</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>Age</th>
+            <th>Gender</th>
+            <th>MMSE Score</th>
+            <th>Memory</th>
+            <th>Genetic Marker</th>
+            <th>Registered</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="patient-table-body">
+          <tr>
+            <td colspan="8">
+              <div class="loading"><div class="spinner"></div>Loading patients...</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /card -->
+
+</div><!-- /container -->
+</div><!-- /page -->
+
+<script src="/static/js/app.js"></script>
+<script>
+  if (!localStorage.getItem('token')) window.location.href = '/';
+
+  // Greeting
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const u = JSON.parse(localStorage.getItem('user') || '{}');
+  document.getElementById('greeting').textContent = greet + ', Dr. ' + (u.username || 'User') + ' — here\'s your patient overview';
+
+  // Nav
+  const navU = document.getElementById('nav-username');
+  const navA = document.getElementById('nav-avatar');
+  if (navU) navU.textContent = u.username || 'Doctor';
+  if (navA && u.username) navA.textContent = u.username[0].toUpperCase();
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+
+  function openPrediction(id) { window.location.href = '/results/?patient=' + id; }
+  function openHistory(id)    { window.location.href = '/history/?patient=' + id; }
+
+  // Search + filter
+  function filterTable() {
+    const q    = document.getElementById('search-input').value.toLowerCase();
+    const gene = document.getElementById('filter-genetic').value;
+    const rows = document.querySelectorAll('#patient-table-body tr[data-id]');
+    let visible = 0;
+    rows.forEach(function(row) {
+      const text  = row.textContent.toLowerCase();
+      const gAttr = row.getAttribute('data-genetic') || '';
+      const show  = text.includes(q) && (!gene || gAttr === gene);
+      row.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    document.getElementById('table-count').textContent = visible + ' patient' + (visible !== 1 ? 's' : '') + ' shown';
+  }
+
+  document.getElementById('search-input').addEventListener('input', filterTable);
+  document.getElementById('filter-genetic').addEventListener('change', filterTable);
+
+  // Load
+  loadPatients();
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+</script>
+</body>
+</html>

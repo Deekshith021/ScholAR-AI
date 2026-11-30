@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SynapticQ AI — Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <style>
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:           #08081a;
+    --bg-surface:   #0d0d22;
+    --bg-card:      rgba(15, 15, 35, 0.85);
+
+    --border:       rgba(99, 102, 241, 0.12);
+    --border-med:   rgba(99, 102, 241, 0.22);
+    --border-focus: rgba(129, 140, 248, 0.5);
+
+    --text-1: #f1f0ff;
+    --text-2: #9d9bbf;
+    --text-3: #4c4b7a;
+
+    --indigo:       #6366f1;
+    --indigo-light: #818cf8;
+    --violet:       #8b5cf6;
+    --indigo-glow:  rgba(99, 102, 241, 0.3);
+    --indigo-dim:   rgba(99, 102, 241, 0.1);
+
+    --red:     #f87171;
+    --red-dim: rgba(239, 68, 68, 0.08);
+
+    --font-display: 'Syne', sans-serif;
+    --font-body:    'DM Sans', sans-serif;
+
+    --radius:    12px;
+    --radius-lg: 20px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-1);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Grid texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Top radial glow */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -120px; left: 50%;
+    transform: translateX(-50%);
+    width: 700px; height: 400px;
+    background: radial-gradient(ellipse at center, rgba(99,102,241,0.14) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Corner accent */
+  .bg-accent {
+    position: fixed;
+    bottom: -80px; right: -80px;
+    width: 420px; height: 420px;
+    background: radial-gradient(ellipse at center, rgba(139,92,246,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Wrapper ── */
+  .login-wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 440px;
+    padding: 1.5rem;
+    animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Brand header (outside card) ── */
+  .brand-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    border: 1px solid rgba(129,140,248,0.3);
+    border-radius: 16px;
+    margin-bottom: 1rem;
+    box-shadow: 0 0 40px rgba(99,102,241,0.2);
+  }
+
+  .brand-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.75rem;
+    color: var(--text-1);
+    letter-spacing: -0.03em;
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+  .brand-title span { color: var(--indigo-light); }
+
+  .brand-tagline {
+    font-size: 0.73rem;
+    color: var(--text-3);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2.5rem;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow:
+      0 24px 80px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* Top shimmer line */
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(129,140,248,0.55), transparent);
+  }
+
+  /* ── Alert ── */
+  .alert {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: var(--red-dim);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 10px;
+    padding: 0.7rem 1rem;
+    color: var(--red);
+    font-size: 0.82rem;
+    margin-bottom: 1.5rem;
+  }
+  .alert.show { display: flex; }
+
+  /* ── Form ── */
+  .form-group { margin-bottom: 1.25rem; }
+
+  .form-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 0.5rem;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .form-input {
+    width: 100%;
+    background: rgba(8,8,26,0.6);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-1);
+    font-family: var(--font-body);
+    font-size: 0.87rem;
+    padding: 0.72rem 0.9rem 0.72rem 2.45rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .form-input::placeholder { color: var(--text-3); }
+  .form-input:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+  }
+
+  /* ── Button ── */
+  .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0.82rem;
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    box-shadow: 0 8px 32px var(--indigo-glow);
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 44px rgba(99,102,241,0.45);
+  }
+  .btn-primary:hover::before { opacity: 1; }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* ── Session info strip ── */
+  .session-strip {
+    margin-top: 1.5rem;
+    padding: 0.85rem 1rem;
+    background: rgba(99,102,241,0.06);
+    border: 1px solid rgba(99,102,241,0.1);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .session-icon {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: rgba(99,102,241,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .session-strip p { margin: 0; }
+  .session-strip .s-label { font-size: 0.76rem; color: var(--text-3); }
+  .session-strip .s-value { font-size: 0.82rem; color: #6d6b9a; font-weight: 500; }
+
+  /* ── Footer ── */
+  .footer-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 1.5rem;
+  }
+  .footer-links a {
+    font-size: 0.74rem;
+    color: #2a2a4a;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--text-3); }
+  .footer-dot {
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: #2a2a4a;
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 1.75rem 1.5rem; }
+    .brand-title { font-size: 1.5rem; }
+  }
+
+  </style>
+</head>
+<body>
+
+  <div class="bg-accent"></div>
+
+  <div class="login-wrapper">
+
+    <!-- Brand Header -->
+    <div class="brand-header">
+      <div class="brand-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26C17.81 13.47 19 11.38 19 9c0-3.87-3.13-7-7-7z" fill="rgba(129,140,248,0.9)"/>
+          <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1z" fill="rgba(129,140,248,0.6)"/>
+          <line x1="10" y1="13" x2="10" y2="15" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="14" y1="13" x2="14" y2="15" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="brand-title">SynapticQ<span>AI</span></span>
+      <p class="brand-tagline">Where Brain Data Meets Thinking AI</p>
+    </div>
+
+    <!-- Card -->
+    <div class="card">
+
+      <!-- Alert -->
+      <div class="alert" id="auth-alert">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="alert-text">Invalid username or password.</span>
+      </div>
+
+      <!-- Form -->
+      <form onsubmit="handleLogin(event)">
+
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <input class="form-input" type="text" id="username" required placeholder="Enter username" autocomplete="username">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:1.75rem;">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input class="form-input" type="password" id="password" required placeholder="Enter password" autocomplete="current-password">
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+            <polyline points="10 17 15 12 10 7"/>
+            <line x1="15" y1="12" x2="3" y2="12"/>
+          </svg>
+          Sign In
+        </button>
+
+      </form>
+
+      <!-- Session info -->
+      <div class="session-strip">
+        <div class="session-icon">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+          </svg>
+        </div>
+        <div>
+          <p class="s-label">Session expires in</p>
+          <p class="s-value">8 hours after login</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer links -->
+    <div class="footer-links">
+      <a href="#">Privacy Policy</a>
+      <div class="footer-dot"></div>
+      <a href="#">Help &amp; Support</a>
+      <div class="footer-dot"></div>
+      <span style="font-size:0.74rem;color:#2a2a4a;">v2.4.1</span>
+    </div>
+
+  </div>
+
+  <script src="static/js/app.js"></script>
+  <script>
+    function showAlert(msg) {
+      const el = document.getElementById('auth-alert');
+      document.getElementById('alert-text').textContent = msg;
+      el.classList.add('show');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      document.getElementById('auth-alert').classList.remove('show');
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!username || !password) {
+        showAlert('Please enter both username and password.');
+        return;
+      }
+
+      fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(data.user || { username }));
+          window.location.href = '/dashboard/';
+        } else {
+          showAlert(data.message || 'Invalid username or password.');
+        }
+      })
+      .catch(() => showAlert('Could not connect to server. Please try again.'));
+    }
+  </script>
+
+</body>
+</html>

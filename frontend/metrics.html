@@ -1,0 +1,258 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Model Metrics — SynapticQ AI</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .gauge-wrap { position:relative; display:flex; align-items:center; justify-content:center; }
+    .gauge-center { position:absolute; text-align:center; }
+    .gauge-pct { font-family:var(--font-display); font-size:1.5rem; font-weight:700; line-height:1; }
+    .gauge-nm  { font-size:.7rem; color:var(--text-3); margin-top:.2rem; text-transform:uppercase; letter-spacing:.06em; }
+    .mbar-row  { display:flex; align-items:center; gap:1rem; padding:.85rem 0; border-bottom:1px solid var(--border); }
+    .mbar-row:last-child { border-bottom:none; }
+    .mbar-lbl  { width:160px; font-size:.82rem; color:var(--text-2); flex-shrink:0; }
+    .mbar-trk  { flex:1; background:var(--bg3); border-radius:999px; height:7px; overflow:hidden; }
+    .mbar-fill { height:100%; border-radius:999px; }
+    .mbar-val  { width:50px; text-align:right; font-family:var(--font-mono); font-size:.85rem; font-weight:600; flex-shrink:0; }
+    .pcls-grid { display:grid; grid-template-columns:80px 1fr 1fr 1fr 55px; gap:1rem; padding:.85rem 0; align-items:center; border-bottom:1px solid var(--border); }
+    .pcls-grid:last-child { border-bottom:none; }
+    .pcls-hdr  { font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); }
+    .mini-trk  { background:var(--bg3); border-radius:999px; height:5px; overflow:hidden; position:relative; }
+    .mini-fill { position:absolute; left:0; top:0; bottom:0; border-radius:999px; }
+    .cm-cell   { display:flex; align-items:center; justify-content:center; border-radius:var(--radius-sm); font-family:var(--font-mono); font-weight:700; font-size:1.05rem; flex-direction:column; gap:.15rem; min-height:64px; transition:transform .2s; cursor:default; }
+    .cm-cell:hover { transform:scale(1.05); }
+    .cm-sub    { font-size:.68rem; font-family:var(--font-sans); font-weight:500; opacity:.8; }
+    .pimg      { width:100%; border-radius:var(--radius); border:1px solid var(--border); background:var(--bg3); }
+    .no-model  { background:var(--amber-dim); border:1px solid rgba(251,191,36,.25); border-radius:var(--radius-lg); padding:3rem 2rem; text-align:center; }
+    .t-step    { display:flex; align-items:flex-start; gap:.85rem; padding:.6rem 0; }
+    .t-num     { width:26px; height:26px; border-radius:50%; background:var(--bg3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700; color:var(--text-3); flex-shrink:0; }
+    .t-code    { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.65rem 1rem; font-family:var(--font-mono); font-size:.8rem; color:var(--teal); margin-top:.35rem; display:block; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard/"><div class="navbar-icon">🧠</div><span class="navbar-title">SynapticQ<span>AI</span></span></a>
+  <div class="nav-links">
+    <a href="/dashboard/" class="nav-link">Dashboard</a>
+    <a href="/patient/"   class="nav-link">New Patient</a>
+    <a href="/metrics/"   class="nav-link active">Model Metrics</a>
+    <div class="nav-divider"></div>
+    <div class="nav-user"><div class="nav-avatar" id="nav-avatar">D</div><span id="nav-username">Doctor</span></div>
+    <button class="nav-link danger" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="page"><div class="container">
+  <div class="page-header fade-up">
+    <div class="page-header-left">
+      <div class="page-eyebrow">AlzheimerNet Evaluation</div>
+      <h1 class="page-title">Model Performance Metrics</h1>
+      <p class="page-sub">Held-out test set · Synthetic ADNI-like dataset · 3-class classification</p>
+    </div>
+    <button class="btn btn-ghost" onclick="loadMetrics()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Refresh
+    </button>
+  </div>
+  <div id="metrics-root">
+    <div class="loading"><div class="spinner"></div>Loading evaluation metrics...</div>
+  </div>
+</div></div>
+
+<script src="/static/js/app.js"></script>
+<script>
+  if(!localStorage.getItem('token')) window.location.href='/';
+  var u=JSON.parse(localStorage.getItem('user')||'{}');
+  var nU=document.getElementById('nav-username'),nA=document.getElementById('nav-avatar');
+  if(nU) nU.textContent=u.username||'Doctor';
+  if(nA&&u.username) nA.textContent=u.username[0].toUpperCase();
+  function logout(){localStorage.clear();window.location.href='/';}
+
+  async function loadMetrics(){
+    document.getElementById('metrics-root').innerHTML='<div class="loading"><div class="spinner"></div>Loading...</div>';
+    try { var m=await apiCall('/metrics'); renderMetrics(m); }
+    catch(e){ renderNoModel(); }
+  }
+
+  function renderNoModel(){
+    document.getElementById('metrics-root').innerHTML=
+    '<div class="no-model fade-up">'+
+      '<div style="font-size:2.5rem;margin-bottom:1rem;">🏋️</div>'+
+      '<div style="font-size:1.1rem;font-weight:600;color:var(--text-1);margin-bottom:.5rem;">Model not trained yet</div>'+
+      '<div style="font-size:.875rem;color:var(--text-2);margin-bottom:1.5rem;">Run the training pipeline to generate evaluation metrics</div>'+
+      '<div style="max-width:520px;margin:0 auto;text-align:left;">'+
+        ts(1,'Generate synthetic ADNI-like dataset','python training/generate_dataset.py')+
+        ts(2,'Train the AlzheimerNet model (~3 min)','python training/train_model.py')+
+        ts(3,'Evaluate and generate all plots','python training/evaluate_model.py')+
+        ts(4,'Copy plots to static folder','Copy-Item training\\trained_models\\*.png frontend\\static\\')+
+      '</div>'+
+    '</div>';
+  }
+
+  function ts(n,lbl,code){
+    return '<div class="t-step"><div class="t-num">'+n+'</div>'+
+      '<div style="flex:1;"><div style="font-size:.85rem;color:var(--text-1);font-weight:500;">'+lbl+'</div>'+
+      '<code class="t-code">'+code+'</code></div></div>';
+  }
+
+  function gauge(pct,color,label,sz){
+    sz=sz||120;
+    var r=(sz/2)-12, ci=2*Math.PI*r, fill=(pct/100)*ci;
+    return '<div class="gauge-wrap" style="width:'+sz+'px;height:'+sz+'px;">'+
+      '<svg style="transform:rotate(-90deg);" width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+' '+sz+'">'+
+        '<circle cx="'+(sz/2)+'" cy="'+(sz/2)+'" r="'+r+'" fill="none" stroke="var(--bg3)" stroke-width="10"/>'+
+        '<circle cx="'+(sz/2)+'" cy="'+(sz/2)+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="10"'+
+          ' stroke-dasharray="'+fill+' '+ci+'" stroke-linecap="round"/>'+
+      '</svg>'+
+      '<div class="gauge-center"><div class="gauge-pct" style="color:'+color+';">'+pct+'%</div><div class="gauge-nm">'+label+'</div></div>'+
+    '</div>';
+  }
+
+  function mrow(lbl,val,color){
+    var pct=(val*100).toFixed(2);
+    return '<div class="mbar-row"><span class="mbar-lbl">'+lbl+'</span>'+
+      '<div class="mbar-trk"><div class="mbar-fill" style="width:'+pct+'%;background:'+color+';"></div></div>'+
+      '<span class="mbar-val" style="color:'+color+';">'+pct+'%</span></div>';
+  }
+
+  var clsNames=['CN','MCI','AD'];
+  var clsColors=['var(--cn-color)','var(--mci-color)','var(--ad-color)'];
+  var clsBadge=['badge-cn','badge-mci','badge-ad'];
+
+  function pcRow(cls,d,i){
+    if(!d) return '';
+    var p=Math.round(d.precision*100), r=Math.round(d.recall*100), f=Math.round(d.f1_score*100);
+    function mb(v){ return '<div class="mini-trk"><div class="mini-fill" style="width:'+v+'%;background:'+clsColors[i]+';"></div></div>'; }
+    return '<div class="pcls-grid">'+
+      '<span><span class="badge '+clsBadge[i]+'">'+cls+'</span></span>'+
+      '<div><div style="font-family:var(--font-mono);font-size:.82rem;font-weight:600;color:'+clsColors[i]+';margin-bottom:.3rem;">'+p+'%</div>'+mb(p)+'</div>'+
+      '<div><div style="font-family:var(--font-mono);font-size:.82rem;font-weight:600;color:'+clsColors[i]+';margin-bottom:.3rem;">'+r+'%</div>'+mb(r)+'</div>'+
+      '<div><div style="font-family:var(--font-mono);font-size:.82rem;font-weight:700;color:'+clsColors[i]+';margin-bottom:.3rem;">'+f+'%</div>'+mb(f)+'</div>'+
+      '<span style="font-size:.82rem;color:var(--text-2);font-family:var(--font-mono);">'+d.support+'</span>'+
+    '</div>';
+  }
+
+  function rgbOf(cssVar){
+    var map={'var(--cn-color)':'52,211,153','var(--mci-color)':'251,191,36','var(--ad-color)':'248,113,113'};
+    return map[cssVar]||'79,142,247';
+  }
+
+  function renderMetrics(m){
+    var acc=Math.round(m.accuracy*100), auc=Math.round(m.roc_auc*100), f1=Math.round(m.f1_macro*100);
+    var cm=m.confusion_matrix||[[0,0,0],[0,0,0],[0,0,0]];
+    var cmMax=Math.max.apply(null,cm.map(function(r){return Math.max.apply(null,r);}));
+    var dist=m.class_distribution||{CN:'—',MCI:'—',AD:'—'};
+
+    var html=
+    // ── Gauge row ──
+    '<div class="grid-3 fade-up" style="margin-bottom:1.5rem;">'+
+
+      '<div class="card" style="display:flex;align-items:center;gap:1.25rem;">'+
+        gauge(acc,'#4f8ef7','Accuracy')+
+        '<div><div style="font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:.25rem;">Accuracy</div>'+
+        '<div style="font-family:var(--font-display);font-size:1.75rem;font-weight:700;color:#4f8ef7;">'+acc+'%</div>'+
+        '<div style="font-size:.78rem;color:var(--text-2);margin-top:.2rem;">Overall correct</div></div>'+
+      '</div>'+
+
+      '<div class="card" style="display:flex;align-items:center;gap:1.25rem;">'+
+        gauge(auc,'#a78bfa','ROC-AUC')+
+        '<div><div style="font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:.25rem;">ROC-AUC</div>'+
+        '<div style="font-family:var(--font-display);font-size:1.75rem;font-weight:700;color:#a78bfa;">'+auc+'%</div>'+
+        '<div style="font-size:.78rem;color:var(--text-2);margin-top:.2rem;">Area under ROC (OvR)</div></div>'+
+      '</div>'+
+
+      '<div class="card" style="display:flex;align-items:center;gap:1.25rem;">'+
+        gauge(f1,'#34d399','F1 Macro')+
+        '<div><div style="font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:.25rem;">F1 Score (Macro)</div>'+
+        '<div style="font-family:var(--font-display);font-size:1.75rem;font-weight:700;color:#34d399;">'+f1+'%</div>'+
+        '<div style="font-size:.78rem;color:var(--text-2);margin-top:.2rem;">Balanced across classes</div></div>'+
+      '</div>'+
+
+    '</div>'+
+
+    // ── All metrics + per-class ──
+    '<div class="grid-2 fade-up fade-up-1" style="margin-bottom:1.5rem;">'+
+
+      '<div class="card">'+
+        '<div class="card-header"><div class="card-title">All Metrics</div><span style="font-size:.7rem;color:var(--text-3);">'+m.total_test_samples+' test samples</span></div>'+
+        mrow('Accuracy',           m.accuracy,         '#4f8ef7')+
+        mrow('ROC-AUC (macro)',    m.roc_auc,          '#a78bfa')+
+        mrow('F1 Score (macro)',   m.f1_macro,         '#34d399')+
+        mrow('F1 Score (weighted)',m.f1_weighted,      '#2dd4bf')+
+        mrow('Recall (macro)',     m.recall_macro,     '#fbbf24')+
+        mrow('Precision (macro)',  m.precision_macro,  '#fb923c')+
+        '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;gap:1.5rem;font-size:.78rem;color:var(--text-3);">'+
+          '<div>CN: <strong style="color:var(--cn-color);">'+dist.CN+'</strong></div>'+
+          '<div>MCI: <strong style="color:var(--mci-color);">'+dist.MCI+'</strong></div>'+
+          '<div>AD: <strong style="color:var(--ad-color);">'+dist.AD+'</strong></div>'+
+        '</div>'+
+      '</div>'+
+
+      '<div class="card">'+
+        '<div class="card-header"><div class="card-title">Per-Class Metrics</div></div>'+
+        '<div class="pcls-grid"><span class="pcls-hdr">Class</span><span class="pcls-hdr">Precision</span><span class="pcls-hdr">Recall</span><span class="pcls-hdr">F1</span><span class="pcls-hdr">Support</span></div>'+
+        (m.per_class ? clsNames.map(function(cls,i){return pcRow(cls,m.per_class[cls],i);}).join('') : '<p style="color:var(--text-3);font-size:.82rem;padding:.75rem 0;">No per-class data</p>')+
+      '</div>'+
+
+    '</div>'+
+
+    // ── Confusion matrix + ROC ──
+    '<div class="grid-2 fade-up fade-up-2" style="margin-bottom:1.5rem;">'+
+
+      '<div class="card">'+
+        '<div class="card-header"><div class="card-title">Confusion Matrix</div></div>'+
+        '<div style="overflow:auto;">'+
+          '<div style="display:grid;grid-template-columns:65px repeat(3,1fr);gap:5px;min-width:300px;">'+
+            '<div></div>'+
+            clsNames.map(function(n,i){return '<div style="text-align:center;padding:.4rem;font-size:.7rem;font-weight:700;letter-spacing:.07em;color:'+clsColors[i]+';">Pred '+n+'</div>';}).join('')+
+            cm.map(function(row,ri){
+              var total=row.reduce(function(a,b){return a+b;},0);
+              return '<div style="display:contents;">'+
+                '<div style="display:flex;align-items:center;justify-content:flex-end;padding-right:.5rem;">'+
+                  '<span style="font-size:.7rem;font-weight:700;color:'+clsColors[ri]+';letter-spacing:.05em;">True '+clsNames[ri]+'</span>'+
+                '</div>'+
+                row.map(function(val,ci){
+                  var intensity=cmMax>0?val/cmMax:0;
+                  var isOk=ri===ci;
+                  var bg=isOk?'rgba('+rgbOf(clsColors[ri])+','+(0.15+intensity*0.45)+')':'rgba(248,113,113,'+(intensity*0.22)+')';
+                  var tc=isOk?clsColors[ri]:(intensity>0.25?'var(--ad-color)':'var(--text-2)');
+                  var pct=total>0?(val/total*100).toFixed(1):'0.0';
+                  return '<div class="cm-cell" style="background:'+bg+';">'+
+                    '<span style="color:'+tc+';">'+val+'</span>'+
+                    '<span class="cm-sub" style="color:'+tc+';">'+pct+'%</span>'+
+                  '</div>';
+                }).join('')+
+              '</div>';
+            }).join('')+
+          '</div>'+
+        '</div>'+
+        '<div style="margin-top:1rem;display:flex;gap:1rem;font-size:.72rem;color:var(--text-3);">'+
+          '<div style="display:flex;align-items:center;gap:.4rem;"><div style="width:10px;height:10px;border-radius:2px;background:rgba(52,211,153,.4);"></div>Correct</div>'+
+          '<div style="display:flex;align-items:center;gap:.4rem;"><div style="width:10px;height:10px;border-radius:2px;background:rgba(248,113,113,.2);"></div>Misclassified</div>'+
+        '</div>'+
+      '</div>'+
+
+      '<div class="card">'+
+        '<div class="card-header"><div class="card-title">ROC Curves</div></div>'+
+        '<img src="/static/roc_curves.png" class="pimg" alt="ROC curves" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'">'+
+        '<div style="display:none;padding:3rem;text-align:center;color:var(--text-3);font-size:.82rem;">Run evaluate_model.py to generate ROC curves</div>'+
+      '</div>'+
+
+    '</div>'+
+
+    // ── Training curves ──
+    '<div class="card fade-up fade-up-3">'+
+      '<div class="card-header"><div class="card-title">Training Curves</div><span style="font-size:.7rem;color:var(--text-3);">Loss &amp; Accuracy over epochs</span></div>'+
+      '<img src="/static/training_curves.png" class="pimg" alt="Training curves" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'">'+
+      '<div style="display:none;padding:3rem;text-align:center;color:var(--text-3);font-size:.82rem;">Run train_model.py to generate training curves</div>'+
+    '</div>';
+
+    document.getElementById('metrics-root').innerHTML=html;
+  }
+
+  loadMetrics();
+</script>
+</body>
+</html>

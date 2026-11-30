@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MRI Analysis — SynapticQ AI</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .rg { display:grid; grid-template-columns:300px 1fr; gap:1.5rem; align-items:start; }
+    .lsp { position:sticky; top:calc(var(--nav-h) + 1.5rem); }
+    .prob-row  { display:flex; align-items:center; gap:.85rem; margin-bottom:.85rem; }
+    .prob-lbl  { width:32px; font-size:.72rem; font-weight:700; letter-spacing:.05em; }
+    .prob-trk  { flex:1; background:var(--bg3); border-radius:999px; height:7px; overflow:hidden; }
+    .prob-fill { height:100%; border-radius:999px; transition:width 1s cubic-bezier(.4,0,.2,1); }
+    .prob-pct  { width:40px; text-align:right; font-family:var(--font-mono); font-size:.8rem; font-weight:600; }
+    .mtile { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:1rem; text-align:center; transition:var(--transition); }
+    .mtile:hover { border-color:var(--border2); }
+    .mval { font-family:var(--font-display); font-size:1.6rem; font-weight:700; line-height:1; margin-bottom:.2rem; }
+    .mlbl { font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-3); font-weight:600; }
+    .mref { font-size:.68rem; color:var(--text-3); margin-top:.3rem; }
+    .rtile { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:1.1rem; text-align:center; transition:var(--transition); }
+    .rtile:hover { border-color:var(--border2); }
+    .rval { font-family:var(--font-display); font-size:1.75rem; font-weight:700; line-height:1; }
+    .rlbl { font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-3); margin-top:.35rem; font-weight:600; }
+    .rpill { display:inline-block; padding:.15rem .55rem; border-radius:999px; font-size:.65rem; font-weight:700; letter-spacing:.06em; margin-top:.4rem; }
+    .ps { display:flex; align-items:flex-start; gap:.85rem; padding:.65rem 0; position:relative; }
+    .ps:not(:last-child)::after { content:''; position:absolute; left:13px; top:36px; width:2px; height:calc(100% - 12px); background:var(--border); transition:background .3s; }
+    .ps.done::after { background:var(--green); }
+    .pdot { width:28px; height:28px; border-radius:50%; border:2px solid var(--border); background:var(--bg3); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px; transition:var(--transition); position:relative; z-index:1; }
+    .ps.active .pdot { border-color:var(--blue); background:var(--blue-glow); box-shadow:0 0 0 4px rgba(79,142,247,.12); }
+    .ps.done   .pdot { border-color:var(--green); background:var(--green-dim); color:var(--green); }
+    .ps.done   .pdot::after { content:'✓'; font-weight:700; }
+    .ptit { font-size:.82rem; font-weight:500; color:var(--text-2); }
+    .psub { font-size:.72rem; color:var(--text-3); margin-top:.1rem; }
+    .ps.active .ptit { color:var(--blue); }
+    .ps.done   .ptit { color:var(--green); }
+    .pcrd { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.1rem; margin-bottom:.75rem; transition:var(--transition); }
+    .pcrd:hover { border-color:var(--border2); }
+    .pcrd h4 { font-size:.85rem; font-weight:600; color:var(--text-1); margin-bottom:.4rem; }
+    .pcrd p  { font-size:.78rem; color:var(--text-2); line-height:1.55; margin-bottom:.25rem; }
+    .hemg { max-width:260px; border-radius:var(--radius); border:1px solid var(--border); display:block; }
+    .empty-r { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:5rem 2rem; text-align:center; }
+    @media(max-width:900px){.rg{grid-template-columns:1fr;} .lsp{position:static;}}
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard/"><div class="navbar-icon">🧠</div><span class="navbar-title">SynapticQ<span>AI</span></span></a>
+  <div class="nav-links">
+    <a href="/dashboard/" class="nav-link">Dashboard</a>
+    <a href="/patient/"   class="nav-link">New Patient</a>
+    <a href="/metrics/"   class="nav-link">Model Metrics</a>
+    <div class="nav-divider"></div>
+    <div class="nav-user"><div class="nav-avatar" id="nav-avatar">D</div><span id="nav-username">Doctor</span></div>
+    <button class="nav-link danger" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="page"><div class="container">
+  <div class="page-header fade-up">
+    <div class="page-header-left">
+      <div class="page-eyebrow">AI Analysis</div>
+      <h1 class="page-title">MRI Scan Analysis</h1>
+      <p class="page-sub" id="patient-label">Upload a scan to begin multimodal analysis</p>
+    </div>
+    <a href="/dashboard/" class="btn btn-ghost">← Dashboard</a>
+  </div>
+
+  <div class="rg">
+    <!-- Left -->
+    <div class="lsp fade-up">
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header"><div class="card-title">MRI Upload</div><span style="font-size:.7rem;color:var(--text-3);">.nii / .nii.gz</span></div>
+        <div class="upload-zone" id="upload-zone"
+          onclick="document.getElementById('mri-file').click()"
+          ondragover="event.preventDefault();this.classList.add('dragging')"
+          ondragleave="this.classList.remove('dragging')"
+          ondrop="hd(event)">
+          <span class="upload-zone-icon">🧠</span>
+          <p style="font-weight:500;color:var(--text-1);font-size:.9rem;">Drop MRI scan here</p>
+          <p style="font-size:.75rem;margin-top:.2rem;color:var(--text-2);">or click to browse</p>
+          <div id="file-name" class="file-name"></div>
+        </div>
+        <input type="file" id="mri-file" accept=".nii,.nii.gz" style="display:none" onchange="ofs(this)">
+        <div id="predict-alert" style="margin-top:.75rem;"></div>
+        <button id="run-btn" class="btn btn-primary" style="width:100%;margin-top:1rem;padding:.75rem;" onclick="uploadAndPredict(gpid())">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Run AI Analysis
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Analysis Pipeline</div></div>
+        <div id="pipeline">
+          <div class="ps" data-step="1"><div class="pdot"></div><div><div class="ptit">MRI Preprocessing</div><div class="psub">Normalize · skull strip · 96³</div></div></div>
+          <div class="ps" data-step="2"><div class="pdot"></div><div><div class="ptit">3D U-Net Segmentation</div><div class="psub">Hippocampus · ventricles · cortex</div></div></div>
+          <div class="ps" data-step="3"><div class="pdot"></div><div><div class="ptit">ResNet Feature Extraction</div><div class="psub">512-dim deep feature vector</div></div></div>
+          <div class="ps" data-step="4"><div class="pdot"></div><div><div class="ptit">Transformer Encoder</div><div class="psub">Patch embed · self-attention</div></div></div>
+          <div class="ps" data-step="5"><div class="pdot"></div><div><div class="ptit">Multimodal Fusion</div><div class="psub">MRI + clinical + genetic</div></div></div>
+          <div class="ps" data-step="6"><div class="pdot"></div><div><div class="ptit">Classification + Grad-CAM</div><div class="psub">CN / MCI / AD + heatmap</div></div></div>
+          <div class="ps" data-step="7"><div class="pdot"></div><div><div class="ptit">ScholAR Validation</div><div class="psub">PubMed · arXiv · Semantic Scholar</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div>
+      <div id="results-container">
+        <div class="empty-r fade-up">
+          <div style="font-size:4rem;margin-bottom:1rem;opacity:.35;">🔬</div>
+          <div style="font-size:1.1rem;font-weight:500;color:var(--text-1);margin-bottom:.5rem;">Ready for Analysis</div>
+          <div style="font-size:.875rem;color:var(--text-2);">Upload an MRI scan and click Run AI Analysis</div>
+        </div>
+      </div>
+      <div id="scholar-container" style="margin-top:1.25rem;"></div>
+    </div>
+  </div>
+</div></div>
+
+<script src="/static/js/app.js"></script>
+<script>
+  if(!localStorage.getItem('token')) window.location.href='/';
+  var u=JSON.parse(localStorage.getItem('user')||'{}');
+  var nU=document.getElementById('nav-username'),nA=document.getElementById('nav-avatar');
+  if(nU) nU.textContent=u.username||'Doctor';
+  if(nA&&u.username) nA.textContent=u.username[0].toUpperCase();
+  function logout(){localStorage.clear();window.location.href='/';}
+  function gpid(){return new URLSearchParams(window.location.search).get('patient');}
+
+  var pid=gpid();
+  if(pid){
+    apiCall('/patients/'+pid).then(function(p){
+      if(!p) return;
+      var gm={M:'Male',F:'Female',O:'Other'};
+      document.getElementById('patient-label').textContent='Patient: '+p.name+' · Age '+p.age+' · '+(gm[p.gender]||p.gender);
+    }).catch(function(){});
+  }
+
+  function ofs(inp){
+    document.getElementById('file-name').textContent=inp.files[0]?'📄 '+inp.files[0].name:'';
+  }
+  function hd(e){
+    e.preventDefault();
+    document.getElementById('upload-zone').classList.remove('dragging');
+    var f=e.dataTransfer.files[0];
+    if(!f) return;
+    if(!f.name.endsWith('.nii')&&!f.name.endsWith('.nii.gz')){showAlert('predict-alert','Only .nii and .nii.gz accepted','error');return;}
+    try{var dt=new DataTransfer();dt.items.add(f);document.getElementById('mri-file').files=dt.files;}catch(ex){}
+    document.getElementById('file-name').textContent='📄 '+f.name;
+  }
+
+  function activateStep(n){
+    document.querySelectorAll('.ps').forEach(function(el,i){
+      el.classList.remove('active','done');
+      if(i+1<n) el.classList.add('done');
+      if(i+1===n) el.classList.add('active');
+    });
+  }
+  function allStepsDone(){
+    document.querySelectorAll('.ps').forEach(function(el){el.classList.remove('active');el.classList.add('done');});
+  }
+
+  function displayPrediction(pred){
+    var cls=pred.predicted_class;
+    var cm={CN:'var(--cn-color)',MCI:'var(--mci-color)',AD:'var(--ad-color)'};
+    var bm={CN:'var(--cn-bg)',MCI:'var(--mci-bg)',AD:'var(--ad-bg)'};
+    var lm={CN:'Cognitively Normal',MCI:'Mild Cognitive Impairment',AD:"Alzheimer's Disease"};
+    var em={CN:'✅',MCI:'⚠️',AD:'🔴'};
+
+    function rc(r){return r>.6?'var(--ad-color)':r>.35?'var(--mci-color)':'var(--cn-color)';}
+    function rb(r){return r>.6?'var(--ad-bg)':r>.35?'var(--mci-bg)':'var(--cn-bg)';}
+    function rl(r){return r>.6?'HIGH':r>.35?'MODERATE':'LOW';}
+    function mc(t,v){
+      if(t==='hipp') return v>=6.0?'var(--cn-color)':v>=4.5?'var(--mci-color)':'var(--ad-color)';
+      if(t==='vent') return v<=25?'var(--cn-color)':v<=35?'var(--mci-color)':'var(--ad-color)';
+      if(t==='cort') return v>=4.2?'var(--cn-color)':v>=3.5?'var(--mci-color)':'var(--ad-color)';
+      return 'var(--blue)';
+    }
+    function pb(lbl,val,color){
+      return '<div class="prob-row"><span class="prob-lbl" style="color:'+color+';">'+lbl+'</span><div class="prob-trk"><div class="prob-fill" style="width:'+(val*100)+'%;background:'+color+';"></div></div><span class="prob-pct" style="color:'+color+';">'+(val*100).toFixed(1)+'%</span></div>';
+    }
+    function rt(lbl,val){
+      return '<div class="rtile"><div class="rval" style="color:'+rc(val)+'">'+(val*100).toFixed(1)+'%</div><div class="rlbl">'+lbl+'</div><div class="rpill" style="background:'+rb(val)+';color:'+rc(val)+';">'+rl(val)+'</div></div>';
+    }
+    function leg(clr,lbl){
+      return '<div style="display:flex;align-items:center;gap:.5rem;"><div style="width:12px;height:12px;border-radius:3px;background:'+clr+';flex-shrink:0;"></div><span style="font-size:.72rem;color:var(--text-3);">'+lbl+'</span></div>';
+    }
+
+    var bm2=pred.brain_metrics, pr=pred.progression_risk;
+    var html=
+    '<div class="card fade-up" style="margin-bottom:1.25rem;border-color:'+cm[cls]+'44;box-shadow:0 0 40px '+cm[cls]+'0d;">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">'+
+        '<div style="display:flex;align-items:center;gap:1rem;">'+
+          '<div style="width:52px;height:52px;border-radius:14px;background:'+bm[cls]+';border:2px solid '+cm[cls]+'44;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">'+em[cls]+'</div>'+
+          '<div><div style="font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:.2rem;">Prediction Result</div>'+
+          '<div style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:'+cm[cls]+';">'+cls+'</div>'+
+          '<div style="font-size:.8rem;color:var(--text-2);">'+lm[cls]+'</div></div>'+
+        '</div>'+
+        '<div style="text-align:right;">'+
+          '<div style="font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin-bottom:.2rem;">Confidence</div>'+
+          '<div style="font-family:var(--font-display);font-size:2.25rem;font-weight:700;color:'+cm[cls]+';letter-spacing:-.03em;">'+(pred.confidence_score*100).toFixed(1)+'%</div>'+
+          '<div style="font-size:.7rem;color:var(--text-3);">Prediction ID #'+pred.prediction_id+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin-bottom:.85rem;">Class Probabilities</div>'+
+      pb('CN',pred.probabilities.CN,'var(--cn-color)')+
+      pb('MCI',pred.probabilities.MCI,'var(--mci-color)')+
+      '<div style="margin-bottom:0;">'+pb('AD',pred.probabilities.AD,'var(--ad-color)')+'</div>'+
+    '</div>'+
+
+    '<div class="card fade-up" style="margin-bottom:1.25rem;">'+
+      '<div class="card-header"><div class="card-title">Brain Segmentation Metrics</div><span style="font-size:.7rem;color:var(--text-3);">3D U-Net output</span></div>'+
+      '<div class="grid-3">'+
+        '<div class="mtile"><div class="mval" style="color:'+mc('hipp',bm2.hippocampus_volume)+';">'+bm2.hippocampus_volume.toFixed(2)+'</div><div class="mlbl">Hippocampus</div><div class="mref">Ref: 6.5–8.0 cm³</div></div>'+
+        '<div class="mtile"><div class="mval" style="color:'+mc('vent',bm2.ventricle_volume)+';">'+bm2.ventricle_volume.toFixed(2)+'</div><div class="mlbl">Ventricles</div><div class="mref">Ref: 15–25 cm³</div></div>'+
+        '<div class="mtile"><div class="mval" style="color:'+mc('cort',bm2.cortical_thickness)+';">'+bm2.cortical_thickness.toFixed(2)+'</div><div class="mlbl">Cortical Thickness</div><div class="mref">Ref: 4.2–5.2 mm</div></div>'+
+      '</div>'+
+    '</div>'+
+
+    '<div class="card fade-up" style="margin-bottom:1.25rem;">'+
+      '<div class="card-header"><div class="card-title">Progression Risk Assessment</div><span style="font-size:.7rem;color:var(--text-3);">LSTM predictor</span></div>'+
+      '<div class="grid-3">'+rt('1-Year Risk',pr['1_year'])+rt('3-Year Risk',pr['3_year'])+rt('5-Year Risk',pr['5_year'])+'</div>'+
+    '</div>'+
+
+    (pred.heatmap_url?
+      '<div class="card fade-up" style="margin-bottom:1.25rem;">'+
+        '<div class="card-header"><div class="card-title">Grad-CAM Explainability</div><span style="font-size:.7rem;color:var(--text-3);">Warmer = more influential</span></div>'+
+        '<div style="display:flex;gap:1.25rem;align-items:flex-start;flex-wrap:wrap;">'+
+          '<img src="'+pred.heatmap_url+'" class="hemg" alt="Grad-CAM">'+
+          '<div style="flex:1;min-width:160px;">'+
+            '<p style="font-size:.82rem;color:var(--text-2);line-height:1.7;margin-bottom:1rem;">Highlighted regions show brain areas most influential in the <strong style="color:'+cm[cls]+';">'+cls+'</strong> classification.</p>'+
+            '<div style="display:flex;flex-direction:column;gap:.3rem;">'+
+              leg('#ef4444','Very high activation')+leg('#f97316','High activation')+
+              leg('#facc15','Moderate activation')+leg('#1d4ed8','Low activation')+
+            '</div>'+
+          '</div>'+
+        '</div>'+
+      '</div>' : '')+
+
+    '<div class="card fade-up" style="background:linear-gradient(135deg,rgba(167,139,250,.07),rgba(79,142,247,.07));border-color:rgba(167,139,250,.2);">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">'+
+        '<div style="display:flex;align-items:center;gap:1rem;">'+
+          '<div style="width:44px;height:44px;border-radius:12px;background:var(--purple-dim);border:1px solid rgba(167,139,250,.25);display:flex;align-items:center;justify-content:center;font-size:1.3rem;">🔬</div>'+
+          '<div><div style="font-weight:600;font-size:.9rem;color:var(--text-1);margin-bottom:.15rem;">ScholAR Research Agent</div>'+
+          '<div style="font-size:.78rem;color:var(--text-2);">Validate against PubMed, arXiv &amp; Semantic Scholar</div></div>'+
+        '</div>'+
+        '<button class="btn" onclick="runScholAR('+pred.prediction_id+')" style="background:var(--purple);color:#fff;box-shadow:0 4px 16px rgba(167,139,250,.3);">'+
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'+
+          'Activate ScholAR'+
+        '</button>'+
+      '</div>'+
+    '</div>';
+
+    document.getElementById('results-container').innerHTML=html;
+    document.getElementById('results-container').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  function displayScholarReport(report){
+    var c=document.getElementById('scholar-container');
+    if(!c) return;
+    function li(arr){
+      if(!arr||!arr.length) return '<p style="color:var(--text-3);font-size:.8rem;">None identified</p>';
+      return '<ul style="padding-left:1.1rem;font-size:.8rem;line-height:2;color:var(--text-2);">'+arr.map(function(i){return '<li>'+i+'</li>';}).join('')+'</ul>';
+    }
+    c.innerHTML=
+    '<div class="card fade-up">'+
+      '<div style="display:flex;align-items:center;gap:.85rem;padding-bottom:1rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem;">'+
+        '<div style="width:40px;height:40px;border-radius:var(--radius);background:var(--purple-dim);border:1px solid rgba(167,139,250,.2);display:flex;align-items:center;justify-content:center;font-size:18px;">🔬</div>'+
+        '<div><div style="font-weight:700;color:var(--text-1);font-size:.95rem;">ScholAR Intelligence Report</div>'+
+        '<div style="font-size:.72rem;color:var(--text-3);">'+((report.supporting_evidence||[]).length)+' papers · Autonomous validation</div></div>'+
+      '</div>'+
+      '<div style="background:var(--purple-dim);border:1px solid rgba(167,139,250,.2);border-radius:var(--radius);padding:1rem;margin-bottom:1.5rem;">'+
+        '<div style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--purple);margin-bottom:.35rem;">Validated Prediction</div>'+
+        '<p style="font-size:.875rem;color:var(--text-1);">'+(report.validated_prediction||'—')+'</p>'+
+      '</div>'+
+      '<div style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin-bottom:1rem;">Supporting Evidence</div>'+
+      (report.supporting_evidence||[]).map(function(p){
+        return '<div class="pcrd"><h4>'+(p.paper_title||'Unknown')+'</h4>'+
+          '<p><strong style="color:var(--text-2);">Methodology:</strong> '+(p.methodology||'N/A')+'</p>'+
+          '<p><strong style="color:var(--text-2);">Key findings:</strong> '+(p.key_findings||'N/A')+'</p>'+
+          '<p><strong style="color:var(--text-2);">Relevance:</strong> '+(p.relevance_to_prediction||'N/A')+'</p>'+
+          (p.url?'<a href="'+p.url+'" target="_blank" style="font-size:.72rem;color:var(--blue);text-decoration:none;">View paper →</a>':'')+
+        '</div>';
+      }).join('')+
+      '<div class="grid-2" style="margin:1.5rem 0;">'+
+        '<div><div style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin-bottom:.75rem;">Identified Trends</div>'+li(report.identified_trends)+'</div>'+
+        '<div><div style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin-bottom:.75rem;">Research Gaps</div>'+li(report.research_gaps)+'</div>'+
+      '</div>'+
+      '<div class="grid-3" style="margin-bottom:1.5rem;">'+
+        Object.entries(report.risk_assessment||{}).map(function(e){return '<div class="rtile"><div class="rval" style="font-size:1.4rem;">'+e[1]+'</div><div class="rlbl">'+e[0].replace(/_/g,' ')+'</div></div>';}).join('')+
+      '</div>'+
+      '<div style="background:var(--green-dim);border:1px solid rgba(52,211,153,.2);border-radius:var(--radius);padding:1rem;margin-bottom:.75rem;">'+
+        '<div style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--green);margin-bottom:.35rem;">Clinical Interpretation</div>'+
+        '<p style="font-size:.875rem;">'+(report.clinical_interpretation||'—')+'</p>'+
+      '</div>'+
+      '<div style="background:var(--blue-glow);border:1px solid rgba(79,142,247,.2);border-radius:var(--radius);padding:1rem;">'+
+        '<div style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue);margin-bottom:.35rem;">Final Recommendation</div>'+
+        '<p style="font-size:.875rem;">'+(report.final_recommendation||'—')+'</p>'+
+        '<p style="font-size:.78rem;color:var(--text-2);margin-top:.5rem;">'+(report.confidence_reasoning||'')+'</p>'+
+      '</div>'+
+    '</div>';
+    c.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+</script>
+</body>
+</html>

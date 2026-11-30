@@ -1,0 +1,11 @@
+{
+  "input_dim": 73,
+  "num_classes": 3,
+  "class_names": [
+    "CN",
+    "MCI",
+    "AD"
+  ],
+  "best_val_accuracy": 0.9933,
+  "epochs_trained": 80
+}

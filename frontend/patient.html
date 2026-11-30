@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Patient — SynapticQ AI</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .fsec { font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); margin-bottom:1.25rem; display:flex; align-items:center; gap:.75rem; }
+    .fsec::after { content:''; flex:1; height:1px; background:var(--border); }
+    .apoe-card { border:1px solid var(--border); border-radius:var(--radius); padding:1rem; cursor:pointer; transition:var(--transition); background:var(--bg3); }
+    .apoe-card:hover { border-color:var(--border2); background:var(--surface); }
+    .apoe-card.sg { border-color:var(--cn-color);  background:var(--cn-bg);  }
+    .apoe-card.sa { border-color:var(--mci-color); background:var(--mci-bg); }
+    .apoe-card.sr { border-color:var(--ad-color);  background:var(--ad-bg);  }
+    .apoe-icon { font-size:1.5rem; margin-bottom:.5rem; }
+    .apoe-t    { font-size:.875rem; font-weight:600; color:var(--text-1); }
+    .apoe-g    { font-size:.72rem; color:var(--text-3); font-family:var(--font-mono); margin-top:.15rem; }
+    .apoe-r    { font-size:.72rem; font-weight:700; margin-top:.5rem; }
+    .srow      { display:flex; align-items:center; gap:.75rem; margin-top:.4rem; }
+    .strack    { flex:1; background:var(--bg3); border-radius:999px; height:5px; overflow:hidden; }
+    .sfill     { height:100%; border-radius:999px; transition:width .3s,background .3s; width:0%; }
+    .sbadge    { font-size:.7rem; font-weight:700; padding:.15rem .5rem; border-radius:999px; background:var(--bg3); color:var(--text-3); transition:all .3s; white-space:nowrap; }
+    .preview-panel { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:1.5rem; position:sticky; top:calc(var(--nav-h) + 1.5rem); }
+    .prev-av   { width:64px; height:64px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:700; margin:0 auto .85rem; transition:all .3s; background:var(--blue-glow); border:2px solid rgba(79,142,247,.3); color:var(--blue); }
+    .irow      { display:flex; justify-content:space-between; align-items:center; padding:.6rem 0; border-bottom:1px solid var(--border); font-size:.82rem; }
+    .irow:last-child { border-bottom:none; }
+    .ikey      { color:var(--text-3); }
+    .ival      { color:var(--text-1); font-weight:500; font-family:var(--font-mono); font-size:.78rem; }
+    .hintbox   { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.1rem; margin-top:1rem; font-size:.78rem; color:var(--text-3); line-height:1.65; }
+    .hintbox strong { color:var(--text-2); }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard/"><div class="navbar-icon">🧠</div><span class="navbar-title">SynapticQ<span>AI</span></span></a>
+  <div class="nav-links">
+    <a href="/dashboard/" class="nav-link">Dashboard</a>
+    <a href="/patient/"   class="nav-link active">New Patient</a>
+    <a href="/metrics/"   class="nav-link">Model Metrics</a>
+    <div class="nav-divider"></div>
+    <div class="nav-user"><div class="nav-avatar" id="nav-avatar">D</div><span id="nav-username">Doctor</span></div>
+    <button class="nav-link danger" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="page"><div class="container">
+  <div class="page-header fade-up">
+    <div class="page-header-left">
+      <div class="page-eyebrow">Patient Registration</div>
+      <h1 class="page-title">Register New Patient</h1>
+      <p class="page-sub">Enter clinical data for multimodal Alzheimer's analysis</p>
+    </div>
+    <a href="/dashboard/" class="btn btn-ghost">← Back</a>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem;align-items:start;">
+    <!-- Form -->
+    <div>
+      <div id="patient-alert"></div>
+      <form onsubmit="createPatient(event)" id="pat-form">
+
+        <div class="card fade-up" style="margin-bottom:1.25rem;">
+          <div class="fsec">👤 Personal Information</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Full Name *</label>
+              <input class="form-input" type="text" name="name" required placeholder="e.g. John Smith" oninput="lp()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Age *</label>
+              <input class="form-input" type="number" name="age" required min="1" max="120" placeholder="e.g. 72" oninput="lp()">
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:0;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Gender *</label>
+              <select class="form-select" name="gender" required onchange="lp()">
+                <option value="">Select gender</option>
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+                <option value="O">Other</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Education Level *</label>
+              <select class="form-select" name="education_level" required onchange="lp()">
+                <option value="">Select level</option>
+                <option value="primary">Primary School</option>
+                <option value="secondary">Secondary School</option>
+                <option value="graduate">Graduate Degree</option>
+                <option value="postgraduate">Postgraduate</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card fade-up fade-up-1" style="margin-bottom:1.25rem;">
+          <div class="fsec">🧪 Clinical Assessment</div>
+          <div class="form-group">
+            <label class="form-label">MMSE Cognitive Score (0–30) *</label>
+            <input class="form-input" type="number" name="cognitive_score" required min="0" max="30" step="0.1" placeholder="e.g. 24" oninput="ub('mmse',this.value,30);lp()">
+            <div class="srow"><div class="strack"><div class="sfill" id="mmse-fill"></div></div><span class="sbadge" id="mmse-badge">—</span></div>
+            <div class="form-hint">Normal ≥24 · Mild impairment 18–23 · Moderate &lt;18</div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Memory Score (0–100) *</label>
+            <input class="form-input" type="number" name="memory_score" required min="0" max="100" step="0.1" placeholder="e.g. 72" oninput="ub('mem',this.value,100);lp()">
+            <div class="srow"><div class="strack"><div class="sfill" id="mem-fill"></div></div><span class="sbadge" id="mem-badge">—</span></div>
+            <div class="form-hint">Higher is better · Based on standardised memory battery</div>
+          </div>
+        </div>
+
+        <div class="card fade-up fade-up-2" style="margin-bottom:1.25rem;">
+          <div class="fsec">🧬 Genetic Marker (APOE4)</div>
+          <input type="hidden" name="genetic_marker" id="gval">
+          <div class="grid-3">
+            <div class="apoe-card" onclick="pa('APOE4_negative',this,'sg')">
+              <div class="apoe-icon">🟢</div>
+              <div class="apoe-t">APOE4 Negative</div>
+              <div class="apoe-g">ε3/ε3 genotype</div>
+              <div class="apoe-r" style="color:var(--cn-color);">↓ Baseline risk</div>
+            </div>
+            <div class="apoe-card" onclick="pa('APOE4_heterozygous',this,'sa')">
+              <div class="apoe-icon">🟡</div>
+              <div class="apoe-t">APOE4 Heterozygous</div>
+              <div class="apoe-g">ε3/ε4 genotype</div>
+              <div class="apoe-r" style="color:var(--mci-color);">↑ 3× increased risk</div>
+            </div>
+            <div class="apoe-card" onclick="pa('APOE4_homozygous',this,'sr')">
+              <div class="apoe-icon">🔴</div>
+              <div class="apoe-t">APOE4 Homozygous</div>
+              <div class="apoe-g">ε4/ε4 genotype</div>
+              <div class="apoe-r" style="color:var(--ad-color);">↑↑ 8–12× risk</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fade-up fade-up-3" style="display:flex;gap:.85rem;">
+          <button type="submit" id="submit-btn" class="btn btn-primary btn-lg" style="flex:1;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Register Patient
+          </button>
+          <button type="button" class="btn btn-ghost btn-lg" onclick="ra()">Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Preview -->
+    <div class="fade-up fade-up-2">
+      <div class="preview-panel">
+        <div style="font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:1.25rem;">Live Preview</div>
+        <div style="text-align:center;margin-bottom:1.25rem;">
+          <div class="prev-av" id="pav">?</div>
+          <div id="pname" style="font-weight:600;font-size:1rem;color:var(--text-1);">—</div>
+          <div id="psub"  style="font-size:.75rem;color:var(--text-3);margin-top:.2rem;">Enter details</div>
+        </div>
+        <div style="height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);margin-bottom:1rem;"></div>
+        <div class="irow"><span class="ikey">Age</span><span class="ival" id="pv-age">—</span></div>
+        <div class="irow"><span class="ikey">Gender</span><span class="ival" id="pv-gen">—</span></div>
+        <div class="irow"><span class="ikey">Education</span><span class="ival" id="pv-edu">—</span></div>
+        <div class="irow"><span class="ikey">MMSE</span><span class="ival" id="pv-mmse">—</span></div>
+        <div class="irow"><span class="ikey">Memory</span><span class="ival" id="pv-mem">—</span></div>
+        <div class="irow"><span class="ikey">APOE4</span><span class="ival" id="pv-gene">—</span></div>
+        <div id="rhint" style="display:none;margin-top:1rem;padding:.85rem;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);font-size:.75rem;color:var(--text-2);line-height:1.6;"></div>
+      </div>
+      <div class="hintbox">
+        <div style="font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin-bottom:.6rem;">ℹ Clinical Notes</div>
+        <p><strong>MMSE</strong> — Mini-Mental State Exam. Gold standard cognitive screening test.</p><br>
+        <p><strong>APOE4</strong> — Strongest genetic risk factor for late-onset Alzheimer's disease.</p><br>
+        <p><strong>MRI Scan</strong> — Upload on the analysis page after registration.</p>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<script src="/static/js/app.js"></script>
+<script>
+  if (!localStorage.getItem('token')) window.location.href='/';
+  var u=JSON.parse(localStorage.getItem('user')||'{}');
+  var nU=document.getElementById('nav-username'), nA=document.getElementById('nav-avatar');
+  if(nU) nU.textContent=u.username||'Doctor';
+  if(nA&&u.username) nA.textContent=u.username[0].toUpperCase();
+  function logout(){localStorage.clear();window.location.href='/';}
+
+  function ub(id,val,max){
+    var fill=document.getElementById(id+'-fill'), badge=document.getElementById(id+'-badge');
+    var pct=Math.min(Math.max((parseFloat(val)/max)*100,0),100);
+    fill.style.width=pct+'%';
+    var color,bg,label;
+    if(id==='mmse'){
+      if(val>=24){color='var(--cn-color)';bg='var(--cn-bg)';label='Normal';}
+      else if(val>=18){color='var(--mci-color)';bg='var(--mci-bg)';label='MCI range';}
+      else{color='var(--ad-color)';bg='var(--ad-bg)';label='AD range';}
+    } else {
+      if(val>=70){color='var(--cn-color)';bg='var(--cn-bg)';label='Good';}
+      else if(val>=45){color='var(--mci-color)';bg='var(--mci-bg)';label='Moderate';}
+      else{color='var(--ad-color)';bg='var(--ad-bg)';label='Low';}
+    }
+    fill.style.background=color; badge.style.background=bg; badge.style.color=color; badge.textContent=label;
+  }
+
+  function pa(val,el,cls){
+    document.querySelectorAll('.apoe-card').forEach(function(c){c.className='apoe-card';});
+    el.className='apoe-card '+cls;
+    document.getElementById('gval').value=val;
+    lp();
+  }
+
+  var aColors=['#4f8ef7','#a78bfa','#2dd4bf','#fbbf24','#34d399','#fb923c'];
+  function lp(){
+    var f=document.getElementById('pat-form');
+    var name=f.name.value.trim(), age=f.age.value, gen=f.gender.value,
+        edu=f.education_level.value, mmse=f.cognitive_score.value,
+        mem=f.memory_score.value, gene=document.getElementById('gval').value;
+    var initials=name?name.split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase().slice(0,2):'?';
+    var ac=name?aColors[name.charCodeAt(0)%aColors.length]:'var(--blue)';
+    var av=document.getElementById('pav');
+    av.textContent=initials; av.style.background=ac+'22'; av.style.border='2px solid '+ac+'44'; av.style.color=ac;
+    document.getElementById('pname').textContent=name||'—';
+    document.getElementById('psub').textContent=(age?age+' yrs':'')+(gen?' · '+({M:'Male',F:'Female',O:'Other'}[gen]||''):'');
+    var em={primary:'Primary',secondary:'Secondary',graduate:'Graduate',postgraduate:'Postgrad'};
+    var gm={APOE4_negative:'Negative',APOE4_heterozygous:'Heterozygous',APOE4_homozygous:'Homozygous'};
+    document.getElementById('pv-age').textContent=age?age+' years':'—';
+    document.getElementById('pv-gen').textContent={M:'Male',F:'Female',O:'Other'}[gen]||'—';
+    document.getElementById('pv-edu').textContent=em[edu]||'—';
+    document.getElementById('pv-mmse').textContent=mmse?mmse+' / 30':'—';
+    document.getElementById('pv-mem').textContent=mem?mem+' / 100':'—';
+    document.getElementById('pv-gene').textContent=gm[gene]||'—';
+    var hint=document.getElementById('rhint');
+    if(gene){
+      var hm={
+        APOE4_negative:'🟢 Low genetic risk. Clinical scores are the primary classification factor.',
+        APOE4_heterozygous:'🟡 Moderate genetic risk (~3× baseline). MMSE and MRI features will be key.',
+        APOE4_homozygous:'🔴 High genetic risk (~8–12× baseline). Significantly elevated AD probability.',
+      };
+      hint.textContent=hm[gene]; hint.style.display='block';
+    } else { hint.style.display='none'; }
+  }
+
+  function ra(){
+    document.getElementById('pat-form').reset();
+    ['mmse','mem'].forEach(function(id){
+      var f=document.getElementById(id+'-fill'), b=document.getElementById(id+'-badge');
+      f.style.width='0%'; f.style.background=''; b.textContent='—'; b.style.background='var(--bg3)'; b.style.color='var(--text-3)';
+    });
+    document.getElementById('gval').value='';
+    document.querySelectorAll('.apoe-card').forEach(function(c){c.className='apoe-card';});
+    document.getElementById('rhint').style.display='none';
+    lp();
+  }
+</script>
+</body>
+</html>
